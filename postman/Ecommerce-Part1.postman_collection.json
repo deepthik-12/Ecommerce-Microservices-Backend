@@ -1,0 +1,144 @@
+{
+  "info": {
+    "name": "Ecommerce Microservices - Part 1",
+    "description": "Postman collection for User Service (8081) and Product Service (8082).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "userBaseUrl", "value": "http://localhost:8081" },
+    { "key": "productBaseUrl", "value": "http://localhost:8082" },
+    { "key": "authToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "productId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "User Service - Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.accessToken) pm.collectionVariables.set('authToken', j.data.accessToken);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alice Sharma\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"StrongPass#123\",\n  \"phone\": \"9876543210\",\n  \"address\": \"123 Market Road, Bengaluru\"\n}" },
+            "url": "{{userBaseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "Login User",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.accessToken) pm.collectionVariables.set('authToken', j.data.accessToken);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"StrongPass#123\"\n}" },
+            "url": "{{userBaseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.resetToken) pm.collectionVariables.set('resetToken', j.data.resetToken);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@example.com\"\n}" },
+            "url": "{{userBaseUrl}}/api/v1/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NewStrongPass#456\"\n}" },
+            "url": "{{userBaseUrl}}/api/v1/auth/reset-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "User Service - Profile",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{userBaseUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "Update My Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alice Verma\",\n  \"phone\": \"9998887776\",\n  \"address\": \"456 Residency Road, Bengaluru\"\n}" },
+            "url": "{{userBaseUrl}}/api/v1/users/me"
+          }
+        },
+        {
+          "name": "List All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{userBaseUrl}}/api/v1/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product Service - Categories",
+      "item": [
+        { "name": "List Categories", "request": { "method": "GET", "url": "{{productBaseUrl}}/api/v1/categories" } },
+        {
+          "name": "Create Category (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('categoryId', j.data.id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Audio Gear\",\n  \"description\": \"Headphones, speakers, and microphones\"\n}" },
+            "url": "{{productBaseUrl}}/api/v1/categories"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product Service - Products",
+      "item": [
+        { "name": "List Products", "request": { "method": "GET", "url": "{{productBaseUrl}}/api/v1/products?page=0&size=20&sortBy=createdDate&direction=desc" } },
+        { "name": "Get Product By ID", "request": { "method": "GET", "url": "{{productBaseUrl}}/api/v1/products/{{productId}}" } },
+        { "name": "Browse By Category", "request": { "method": "GET", "url": "{{productBaseUrl}}/api/v1/products/category/{{categoryId}}?page=0&size=20" } },
+        { "name": "Search Products", "request": { "method": "GET", "url": "{{productBaseUrl}}/api/v1/products/search?keyword=espresso&minPrice=50&maxPrice=500" } },
+        {
+          "name": "Add Product (Admin)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('productId', j.data.id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Studio Monitor Headphones\",\n  \"description\": \"Closed-back studio headphones with balanced sound.\",\n  \"price\": 159.99,\n  \"categoryId\": {{categoryId}},\n  \"brand\": \"AcousticLab\",\n  \"stockQuantity\": 40,\n  \"imageUrl\": \"https://images.example.com/studio-headphones.jpg\"\n}" },
+            "url": "{{productBaseUrl}}/api/v1/products"
+          }
+        },
+        {
+          "name": "Update Product (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Studio Monitor Headphones MK2\",\n  \"description\": \"Detachable cable upgrade.\",\n  \"price\": 169.99,\n  \"categoryId\": {{categoryId}},\n  \"brand\": \"AcousticLab\",\n  \"stockQuantity\": 35,\n  \"imageUrl\": \"https://images.example.com/studio-headphones-mk2.jpg\"\n}" },
+            "url": "{{productBaseUrl}}/api/v1/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Delete Product (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{productBaseUrl}}/api/v1/products/{{productId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

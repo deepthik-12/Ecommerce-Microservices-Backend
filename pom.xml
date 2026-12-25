@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.ecommerce</groupId>
+    <artifactId>ecommerce-microservices-backend</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <name>Ecommerce Microservices Backend</name>
+    <description>Root Maven aggregator so IntelliJ IDEA auto-imports all microservices. Each service also has its own standalone pom.xml.</description>
+
+    <modules>
+        <!-- Part 1 -->
+        <module>user-service</module>
+        <module>product-service</module>
+
+        <!-- Part 2 (uncomment when generated)
+        <module>cart-service</module>
+        -->
+
+        <!-- Part 3 (uncomment when generated)
+        <module>order-service</module>
+        <module>payment-service</module>
+        <module>notification-service</module>
+        <module>api-gateway</module>
+        -->
+    </modules>
+</project>
