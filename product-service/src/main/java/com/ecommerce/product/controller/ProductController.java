@@ -4,6 +4,7 @@ import com.ecommerce.product.dto.ApiResponse;
 import com.ecommerce.product.dto.PageResponse;
 import com.ecommerce.product.dto.ProductRequest;
 import com.ecommerce.product.dto.ProductResponse;
+import com.ecommerce.product.dto.ProductSearchHitResponse;
 import com.ecommerce.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -64,7 +65,7 @@ public class ProductController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Search products by keyword, category, and price range")
+    @Operation(summary = "Search products by keyword, category, and price range (MySQL JPA)")
     public ResponseEntity<ApiResponse<PageResponse<ProductResponse>>> search(
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) Long categoryId,
@@ -77,6 +78,28 @@ public class ProductController {
     ) {
         return ResponseEntity.ok(ApiResponse.ok("Search results fetched",
             productService.search(keyword, categoryId, minPrice, maxPrice, page, size, sortBy, direction)));
+    }
+
+    @GetMapping("/search/es")
+    @Operation(summary = "Fuzzy, partial, relevance-ranked product search powered by Elasticsearch")
+    public ResponseEntity<ApiResponse<PageResponse<ProductSearchHitResponse>>> searchElasticsearch(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) Long categoryId,
+        @RequestParam(required = false) BigDecimal minPrice,
+        @RequestParam(required = false) BigDecimal maxPrice,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok("Elasticsearch results fetched",
+            productService.searchElasticsearch(keyword, categoryId, minPrice, maxPrice, page, size)));
+    }
+
+    @PostMapping("/search/reindex")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Rebuild Elasticsearch index from MySQL products (ADMIN only)")
+    public ResponseEntity<ApiResponse<Integer>> reindexAll() {
+        int count = productService.reindexAllProducts();
+        return ResponseEntity.ok(ApiResponse.ok("Reindexed " + count + " products into Elasticsearch", count));
     }
 
     @PutMapping("/{id}")

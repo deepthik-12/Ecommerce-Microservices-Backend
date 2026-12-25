@@ -3,6 +3,7 @@ package com.ecommerce.product.service;
 import com.ecommerce.product.dto.PageResponse;
 import com.ecommerce.product.dto.ProductRequest;
 import com.ecommerce.product.dto.ProductResponse;
+import com.ecommerce.product.dto.ProductSearchHitResponse;
 import com.ecommerce.product.entity.Category;
 import com.ecommerce.product.entity.Product;
 import com.ecommerce.product.exception.BadRequestException;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -23,10 +25,16 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryService categoryService;
+    private final Optional<ProductSearchService> searchService;
 
-    public ProductService(ProductRepository productRepository, CategoryService categoryService) {
+    public ProductService(
+        ProductRepository productRepository,
+        CategoryService categoryService,
+        Optional<ProductSearchService> searchService
+    ) {
         this.productRepository = productRepository;
         this.categoryService = categoryService;
+        this.searchService = searchService;
     }
 
     @Transactional
@@ -34,7 +42,9 @@ public class ProductService {
         Category cat = categoryService.requireCategory(req.getCategoryId());
         Product p = new Product(req.getName().trim(), req.getDescription().trim(), req.getPrice(),
             cat, req.getBrand().trim(), req.getStockQuantity(), trimToNull(req.getImageUrl()));
-        return ProductResponse.fromEntity(productRepository.save(p));
+        Product saved = productRepository.save(p);
+        searchService.ifPresent(s -> s.indexProduct(saved));
+        return ProductResponse.fromEntity(saved);
     }
 
     @Transactional(readOnly = true)
@@ -76,12 +86,38 @@ public class ProductService {
         existing.setBrand(req.getBrand().trim());
         existing.setStockQuantity(req.getStockQuantity());
         existing.setImageUrl(trimToNull(req.getImageUrl()));
-        return ProductResponse.fromEntity(productRepository.save(existing));
+        Product saved = productRepository.save(existing);
+        searchService.ifPresent(s -> s.indexProduct(saved));
+        return ProductResponse.fromEntity(saved);
     }
 
     @Transactional
     public void deleteProduct(Long id) {
         productRepository.delete(requireProduct(id));
+        searchService.ifPresent(s -> s.deleteProduct(id));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ProductSearchHitResponse> searchElasticsearch(
+        String keyword, Long categoryId, BigDecimal minPrice, BigDecimal maxPrice, int page, int size
+    ) {
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new BadRequestException("minPrice cannot be greater than maxPrice.");
+        }
+        ProductSearchService es = searchService.orElseThrow(() ->
+            new BadRequestException("Elasticsearch is disabled in this profile. Enable app.elasticsearch.enabled=true or use /api/v1/products/search.")
+        );
+        return es.search(trimToNull(keyword), categoryId, minPrice, maxPrice, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public int reindexAllProducts() {
+        ProductSearchService es = searchService.orElseThrow(() ->
+            new BadRequestException("Elasticsearch is disabled in this profile.")
+        );
+        var all = productRepository.findAll();
+        es.indexAll(all);
+        return all.size();
     }
 
     private Product requireProduct(Long id) {

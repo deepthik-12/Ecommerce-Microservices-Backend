@@ -37,7 +37,8 @@ Solid lines indicate **Part 1** components; dashed lines indicate **Parts 2 & 3*
 |---------|------|------------|--------|----------------|
 | `user-service` | `8081` | MySQL (`ecommerce_user_db`) | Part 1 Complete | Registration, login, JWT issuance, RBAC, profile management, time-limited password reset |
 | `product-service` | `8082` | MySQL (`ecommerce_product_db`) | Part 1 Complete | Categories CRUD, products CRUD, browse by category, paginated keyword/price search |
-| `cart-service` | `8083` | MongoDB + Redis | Part 2 Planned | Persistent shopping cart with Redis caching and per-user isolation |
+| `cart-service` | `8083` | MongoDB + Redis | Part 2 Complete | Persistent shopping cart with Redis caching (TTL expiration) and strict per-user isolation |
+| `product-service` | `8082` | MySQL + Elasticsearch | Part 1 & 2 Complete | Categories CRUD, products CRUD, browse, JPA & fuzzy/typo-tolerant Elasticsearch search |
 | `order-service` | `8084` | MySQL (`ecommerce_order_db`) | Part 3 Planned | Order lifecycle management, status tracking, cancellation |
 | `payment-service` | `8085` | MySQL (`ecommerce_payment_db`) | Part 3 Planned | Sandbox payment processing, verification, receipts, refunds |
 | `notification-service` | `8086` | Kafka consumer + SMTP | Part 3 Planned | Asynchronous email notifications |

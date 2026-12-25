@@ -3,7 +3,6 @@ package com.ecommerce.product.service;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.MultiMatchQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
-import co.elastic.clients.elasticsearch._types.query_dsl.RangeQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.ecommerce.product.dto.PageResponse;
 import com.ecommerce.product.dto.ProductSearchHitResponse;
@@ -128,13 +127,13 @@ public class ElasticsearchProductSearchService implements ProductSearchService {
         }
 
         if (minPrice != null || maxPrice != null) {
-            RangeQuery.Builder range = new RangeQuery.Builder().number(nr -> {
+            Query rangeQuery = Query.of(q -> q.range(r -> r.number(nr -> {
                 nr.field("price");
                 if (minPrice != null) nr.gte(minPrice.doubleValue());
                 if (maxPrice != null) nr.lte(maxPrice.doubleValue());
                 return nr;
-            });
-            bool.filter(range.build()._toQuery());
+            })));
+            bool.filter(rangeQuery);
         }
 
         int safePage = Math.max(page, 0);

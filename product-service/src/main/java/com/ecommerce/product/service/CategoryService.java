@@ -14,16 +14,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final Optional<ProductSearchService> searchService;
 
-    public CategoryService(CategoryRepository categoryRepository, ProductRepository productRepository) {
+    public CategoryService(
+        CategoryRepository categoryRepository,
+        ProductRepository productRepository,
+        Optional<ProductSearchService> searchService
+    ) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
+        this.searchService = searchService;
     }
 
     @Transactional
@@ -71,7 +79,10 @@ public class CategoryService {
         c.setName(name);
         c.setSlug(slug);
         c.setDescription(trimToNull(req.getDescription()));
-        return CategoryResponse.fromEntity(categoryRepository.save(c));
+        Category saved = categoryRepository.save(c);
+        searchService.ifPresent(s -> productRepository.findByCategoryId(id, Pageable.unpaged())
+            .forEach(s::indexProduct));
+        return CategoryResponse.fromEntity(saved);
     }
 
     @Transactional

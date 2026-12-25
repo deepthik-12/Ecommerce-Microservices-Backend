@@ -17,9 +17,8 @@
         <module>user-service</module>
         <module>product-service</module>
 
-        <!-- Part 2 (uncomment when generated)
+        <!-- Part 2 -->
         <module>cart-service</module>
-        -->
 
         <!-- Part 3 (uncomment when generated)
         <module>order-service</module>

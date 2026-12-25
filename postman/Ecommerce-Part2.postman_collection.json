@@ -1,0 +1,92 @@
+{
+  "info": {
+    "name": "Ecommerce Microservices - Part 2",
+    "description": "Postman collection for Cart Service (8083) and Elasticsearch endpoints on Product Service (8082).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "cartBaseUrl", "value": "http://localhost:8083" },
+    { "key": "productBaseUrl", "value": "http://localhost:8082" },
+    { "key": "authToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "productId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Cart Service",
+      "item": [
+        {
+          "name": "Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"productName\": \"Wireless Noise-Cancelling Headphones\",\n  \"productPrice\": 199.99,\n  \"quantity\": 2\n}"
+            },
+            "url": "{{cartBaseUrl}}/api/v1/cart/items"
+          }
+        },
+        {
+          "name": "View My Cart",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{cartBaseUrl}}/api/v1/cart"
+          }
+        },
+        {
+          "name": "Update Item Quantity",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{authToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 3\n}" },
+            "url": "{{cartBaseUrl}}/api/v1/cart/items/{{productId}}"
+          }
+        },
+        {
+          "name": "Remove Item from Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{cartBaseUrl}}/api/v1/cart/items/{{productId}}"
+          }
+        },
+        {
+          "name": "Clear Cart",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{authToken}}" }],
+            "url": "{{cartBaseUrl}}/api/v1/cart"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product Service - Elasticsearch",
+      "item": [
+        {
+          "name": "Elasticsearch Fuzzy & Partial Search",
+          "request": {
+            "method": "GET",
+            "url": "{{productBaseUrl}}/api/v1/products/search/es?keyword=headphne&page=0&size=10"
+          }
+        },
+        {
+          "name": "Reindex All Products (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{productBaseUrl}}/api/v1/products/search/reindex"
+          }
+        }
+      ]
+    }
+  ]
+}

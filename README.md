@@ -2,14 +2,14 @@
 
 A Java 21 & Spring Boot 3.5.x microservices backend for an e-commerce platform, built with a root Maven aggregator for one-click IntelliJ IDEA import while keeping every microservice standalone with its own `pom.xml`, configuration, security rules, and OpenAPI documentation.
 
-> **Current Progress:** **Part 1 Complete** (`user-service` and `product-service`). Parts 2 & 3 will be added on request.
+> **Current Progress:** **Part 1 & Part 2 Complete** (`user-service`, `product-service` with Elasticsearch sync, and `cart-service` with MongoDB + Redis). Part 3 will be added on request.
 
 ## Implementation Roadmap
 
 | Phase | Services & Tech | Status |
 |-------|-----------------|--------|
 | **Part 1** | `user-service` (Auth, JWT, RBAC, Profile, Password Reset), `product-service` (Categories, Products, Browse, Search), MySQL, Swagger/OpenAPI, Docker Compose, Postman | Completed |
-| **Part 2** | `cart-service` (MongoDB + Redis caching), Elasticsearch integration & sync in `product-service` | Planned |
+| **Part 2** | `cart-service` (MongoDB + Redis caching + per-user JWT isolation), Elasticsearch fuzzy/partial/relevance search & real-time sync in `product-service` | Completed |
 | **Part 3** | `order-service`, `payment-service`, Apache Kafka event workflows, `notification-service`, `api-gateway` (Spring Cloud Gateway) | Planned |
 
 See [docs/architecture.md](docs/architecture.md) for the architecture diagram, ports, and security design.
@@ -127,8 +127,23 @@ docker compose down
 | `GET` | `/api/v1/products/category/{categoryId}` | Public | Browse products by category |
 | `GET` | `/api/v1/products/search` | Public | Search by `keyword`, `categoryId`, `minPrice`, `maxPrice` |
 | `POST` | `/api/v1/products` | `ROLE_ADMIN` | Add a product |
-| `PUT` | `/api/v1/products/{id}` | `ROLE_ADMIN` | Update a product |
-| `DELETE` | `/api/v1/products/{id}` | `ROLE_ADMIN` | Delete a product |
+| `PUT` | `/api/v1/products/{id}` | `ROLE_ADMIN` | Update a product (syncs Elasticsearch) |
+| `DELETE` | `/api/v1/products/{id}` | `ROLE_ADMIN` | Delete a product (removes from Elasticsearch) |
+| `GET` | `/api/v1/products/search/es` | Public | Fuzzy, partial & relevance-ranked Elasticsearch search |
+| `POST` | `/api/v1/products/search/reindex` | `ROLE_ADMIN` | Rebuild Elasticsearch index from MySQL |
+
+### Cart Service (`http://localhost:8083`)
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| `GET` | `/api/v1/cart` | Authenticated | View current user's cart (Redis cache-aside + MongoDB) |
+| `GET` | `/api/v1/cart/user/{userId}` | Owner or `ROLE_ADMIN` | View a user's cart (enforces isolation) |
+| `POST` | `/api/v1/cart/items` | Authenticated | Add product to cart, recalculate subtotal/total, refresh cache |
+| `PUT` | `/api/v1/cart/items/{productId}` | Authenticated | Update quantity, recalculate totals, refresh cache |
+| `DELETE` | `/api/v1/cart/items/{productId}` | Authenticated | Remove product, recalculate totals, refresh cache |
+| `DELETE` | `/api/v1/cart` | Authenticated | Clear cart and evict Redis cache |
+
+Import `postman/Ecommerce-Part1.postman_collection.json` and `postman/Ecommerce-Part2.postman_collection.json` into Postman to test every endpoint.
 
 ## Uploading to GitHub
 
